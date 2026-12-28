@@ -30,9 +30,16 @@ jobs:
           fi
       - name: Preparer le projet Android
         run: |
-          mkdir www
+          set -euo pipefail
+          mkdir -p www
           cp index.html www/
           if [ -d musique ]; then cp -r musique www/; fi
+          # bibliotheques embarquees pour jouer hors ligne
+          for u in $(grep -o '<script src="https://[^"]*"' www/index.html | cut -d'"' -f2); do
+            f=$(basename "$u")
+            curl --retry 3 --retry-delay 2 --connect-timeout 20 -fsSL "$u" -o "www/$f"
+            sed -i "s#$u#$f#" www/index.html
+          done
           npm init -y
           npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
           npx cap init "Simulation Life" com.grandemaison.jeu --web-dir www
